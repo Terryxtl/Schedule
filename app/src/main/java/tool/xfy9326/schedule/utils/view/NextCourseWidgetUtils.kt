@@ -21,18 +21,20 @@ import androidx.core.graphics.drawable.toBitmap
 import io.github.xfy9326.atools.core.AppContext
 import io.github.xfy9326.atools.core.canScheduleNextAlarm
 import io.github.xfy9326.atools.core.getLaunchAppIntent
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import tool.xfy9326.schedule.App
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tool.xfy9326.schedule.R
 import tool.xfy9326.schedule.beans.NextCourse
 import tool.xfy9326.schedule.beans.NextCourseInfo
+import kotlinx.coroutines.flow.first
+import tool.xfy9326.schedule.data.AppDataStore
+import tool.xfy9326.schedule.db.provider.ScheduleDBProvider
 import tool.xfy9326.schedule.utils.schedule.NextCourseUtils
-import tool.xfy9326.schedule.utils.schedule.ScheduleDataProcessor
 import tool.xfy9326.schedule.widget.NextCourseWidget
+import java.util.Date
 import kotlin.reflect.KClass
 
 object NextCourseWidgetUtils {
@@ -43,10 +45,22 @@ object NextCourseWidgetUtils {
     private val observerJobLock = Mutex()
     private var observerJob: Job? = null
 
-    @OptIn(DelicateCoroutinesApi::class)
+    suspend fun loadNextCourseForWidget(): NextCourse {
+        val scheduleId = AppDataStore.currentScheduleIdFlow.first()
+
+        if (scheduleId == AppDataStore.DEFAULT_SCHEDULE_ID) {
+            return NextCourseUtils.getNextCourseByDate(Schedule.EMPTY)
+        }
+
+        val schedule = ScheduleDBProvider.db.scheduleDAO.getSchedule(scheduleId).first()
+            ?: return NextCourseUtils.getNextCourseByDate(Schedule.EMPTY)
+
+        return NextCourseUtils.getNextCourseByDate(schedule, Date())
+    }
+
     fun initDataObserver() {
         if (hasNextCourseWidget(AppContext)) {
-            GlobalScope.launch {
+            App.instance.applicationScope.launch {
                 observerJobLock.withLock {
                     if (observerJob?.isActive != true) {
                         observerJob = ScheduleDataProcessor.addCurrentScheduleCourseDataGlobalListener { schedule ->

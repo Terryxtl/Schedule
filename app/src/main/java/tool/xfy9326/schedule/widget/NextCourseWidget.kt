@@ -28,14 +28,14 @@ open class NextCourseWidget : AppWidgetProvider() {
         if (action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {
             goAsync {
                 if (NextCourseWidgetUtils.hasNextCourseWidget(context)) {
-                    val nextCourse = NextCourseUtils.getCurrentScheduleNextCourse()
+                    val nextCourse = NextCourseWidgetUtils.loadNextCourseForWidget()
                     NextCourseWidgetUtils.setupNextAlarm(context, nextCourse)
                 }
             }
         } else if (action == AppWidgetManager.ACTION_APPWIDGET_UPDATE || action == AppWidgetManager.ACTION_APPWIDGET_RESTORED) { // 来自系统的更新（只刷新指定的Widget）
             goAsync {
                 val appWidgetIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS) ?: return@goAsync
-                val nextCourse = NextCourseUtils.getCurrentScheduleNextCourse()
+                val nextCourse = NextCourseWidgetUtils.loadNextCourseForWidget()
                 NextCourseWidgetUtils.setupNextAlarm(context, nextCourse)
                 val remoteViews = NextCourseWidgetUtils.generateRemoteViews(context, nextCourse, this::class)
                 AppWidgetManager.getInstance(context).updateAppWidget(appWidgetIds, remoteViews)
@@ -44,7 +44,7 @@ open class NextCourseWidget : AppWidgetProvider() {
             goAsync {
                 val appWidgetIds = NextCourseWidgetUtils.getAllNextCourseWidgetId(context)
                 if (NextCourseWidgetUtils.hasNextCourseWidget(context, appWidgetIds)) {
-                    val nextCourse = intent.getParcelableExtraCompat(EXTRA_NEXT_COURSE) ?: NextCourseUtils.getCurrentScheduleNextCourse()
+                    val nextCourse = intent.getParcelableExtraCompat(EXTRA_NEXT_COURSE) ?: NextCourseWidgetUtils.loadNextCourseForWidget()
                     NextCourseWidgetUtils.setupNextAlarm(context, nextCourse)
                     for ((clazz, idArray) in appWidgetIds) {
                         val remoteViews = NextCourseWidgetUtils.generateRemoteViews(context, nextCourse, clazz)

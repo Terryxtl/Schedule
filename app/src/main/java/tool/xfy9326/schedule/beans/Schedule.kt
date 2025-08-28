@@ -27,6 +27,17 @@ data class Schedule(
     var color: Int,
     var weekStart: WeekDay,
 ) {
+    companion object {
+        val EMPTY = Schedule(
+            scheduleId = DBConst.DEFAULT_ID,
+            name = "",
+            startDate = Date(0),
+            endDate = Date(0),
+            times = emptyList(),
+            color = 0,
+            weekStart = WeekDay.MONDAY
+        )
+    }
 
     @Ignore
     constructor(

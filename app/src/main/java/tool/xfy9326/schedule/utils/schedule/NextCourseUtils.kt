@@ -12,7 +12,7 @@ import java.util.Calendar
 import java.util.Date
 
 object NextCourseUtils {
-    private val EMPTY_NEXT_COURSE = NextCourse(
+    internal val EMPTY_NEXT_COURSE = NextCourse(
         isVacation = false,
         noNextCourse = false,
         nextCourseInfo = null,
@@ -76,10 +76,4 @@ object NextCourseUtils {
         )
     }
 
-    suspend fun getCurrentScheduleNextCourse(date: Date = Date()) =
-        if (ScheduleUtils.hasInitData()) {
-            getNextCourseByDate(ScheduleDataProcessor.currentScheduleFlow.first(), date)
-        } else {
-            EMPTY_NEXT_COURSE
-        }
 }

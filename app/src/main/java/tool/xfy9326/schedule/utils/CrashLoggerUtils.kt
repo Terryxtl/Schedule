@@ -5,7 +5,8 @@ import io.github.xfy9326.atools.core.AppContext
 import io.github.xfy9326.atools.crash.CrashLogger
 import io.github.xfy9326.atools.crash.CrashLoggerStrategy
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import tool.xfy9326.schedule.App
 import tool.xfy9326.schedule.data.AppSettingsDataStore
 import tool.xfy9326.schedule.io.PathManager
 
@@ -13,23 +14,24 @@ object CrashLoggerUtils {
     private const val CRASH_RELAUNCH_PERIOD_MILLS = 5000L
 
     fun init(context: Context) {
-        val (enabled, maxLogAmount) = runBlocking {
-            AppSettingsDataStore.handleExceptionFlow.first() to AppSettingsDataStore.debugLogsMaxStoreAmountFlow.first()
-        }
-        val crashLogger = CrashLogger.initInstance(
-            context, true, CrashLoggerStrategy(
-                crashLogDir = PathManager.LogDir,
-                useDefaultExceptionHandler = false,
-                maxLogAmount = maxLogAmount
+        App.instance.applicationScope.launch {
+            val (enabled, maxLogAmount) = AppSettingsDataStore.handleExceptionFlow.first() to AppSettingsDataStore.debugLogsMaxStoreAmountFlow.first()
+
+            val crashLogger = CrashLogger.initInstance(
+                context, true, CrashLoggerStrategy(
+                    crashLogDir = PathManager.LogDir,
+                    useDefaultExceptionHandler = false,
+                    maxLogAmount = maxLogAmount
+                )
             )
-        )
-        crashLogger.setEnabled(enabled)
-        crashLogger.setOnCrashLoggedListener { lastCrashInfo, file ->
-            val isAppErrorRelaunch = System.currentTimeMillis() - lastCrashInfo.lastCrashMills <= CRASH_RELAUNCH_PERIOD_MILLS
-            if (isAppErrorRelaunch) {
-                AppContext.appErrorRelaunch(file.absolutePath)
-            } else {
-                AppContext.crashRelaunch()
+            crashLogger.setEnabled(enabled)
+            crashLogger.setOnCrashLoggedListener { lastCrashInfo, file ->
+                val isAppErrorRelaunch = System.currentTimeMillis() - lastCrashInfo.lastCrashMills <= CRASH_RELAUNCH_PERIOD_MILLS
+                if (isAppErrorRelaunch) {
+                    AppContext.appErrorRelaunch(file.absolutePath)
+                } else {
+                    AppContext.crashRelaunch()
+                }
             }
         }
     }
